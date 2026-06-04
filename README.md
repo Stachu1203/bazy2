@@ -9,7 +9,7 @@ Prosta, ale w pełni funkcjonalna aplikacja konsolowa w Javie do zarządzania ho
 * Trwały zapis danych (Persistence) dzięki bazie PostgreSQL.
 
 ## Technologie
-* **Język:** Java (np. 17+)
+* **Język:** Java (np. 25)
 * **Baza danych:** PostgreSQL
 * **Sterownik bazy:** JDBC (PostgreSQL Driver 42.7.2)
 * **Narzędzie do budowania:** Gradle

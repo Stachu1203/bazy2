@@ -44,8 +44,31 @@ public class ConsoleUI {
 
             switch (choice) {
                 case 1:
-                    System.out.println("Dostępne pokoje:");
-                    for (Room room : myHotel.displayAvailableRooms()){
+                    LocalDate displayStart = LocalDate.now();
+                    System.out.println("Podaj datę rozpoczęcia (RRRR-MM-DD) [domyślnie dzisiaj]:");
+                    String startInput = scanner.nextLine();
+                    if (!startInput.trim().isEmpty()) {
+                        try {
+                            displayStart = LocalDate.parse(startInput.trim());
+                        } catch (Exception e) {
+                            System.out.println("Niepoprawny format daty. Używam dzisiejszej daty.");
+                        }
+                    }
+
+                    int displayNights = 1;
+                    System.out.println("Na ile nocy? [domyślnie 1]:");
+                    String nightsInput = scanner.nextLine();
+                    if (!nightsInput.trim().isEmpty()) {
+                        try {
+                            displayNights = Integer.parseInt(nightsInput.trim());
+                        } catch (Exception e) {
+                            System.out.println("Niepoprawna liczba nocy. Używam domyślnie 1 nocy.");
+                        }
+                    }
+                    LocalDate displayEnd = displayStart.plusDays(displayNights);
+
+                    System.out.println("Dostępne pokoje w okresie " + displayStart + " do " + displayEnd + ":");
+                    for (Room room : myHotel.displayAvailableRooms(displayStart, displayEnd)){
                         System.out.println(room.getNumber() + " " + room.getRoomType() + " " + room.roomPrice());
                     }
                     break;
@@ -64,34 +87,49 @@ public class ConsoleUI {
 
                     System.out.println("Podaj numer pokoju:");
                     int roomNumber = scanner.nextInt();
+                    scanner.nextLine(); // consume newline
 
                     Room selectedRoom = myHotel.findRoom(roomNumber);
 
-                    if (selectedRoom != null && selectedRoom.isAvailable()) {
-                        System.out.println("Na ile nocy?");
-                        int numberOfNights = scanner.nextInt();
-
+                    if (selectedRoom != null) {
                         LocalDate startDate = LocalDate.now();
-                        LocalDate endDate = startDate.plusDays(numberOfNights);
-                        double totalCost = numberOfNights * selectedRoom.roomPrice();
-
-                        System.out.println("Przetwarzanie rezerwacji dla " + firstName + " " + lastName + "...");
-                        System.out.println("Całkowity koszt to: " + totalCost);
-
-                        boolean success = bookingService.makeReservationWithTransaction(
-                            guest, selectedRoom, startDate, endDate, totalCost,
-                            guestRepository, reservationRepository, roomRepository
-                        );
-
-                        if (success) {
-                            selectedRoom.setAvailable(false);
-                            System.out.println("Rezerwacja zapisana pomyślnie w bazie danych !");
-                        } else {
-                            System.out.println("Błąd zapisu rezerwacji. Wycofano zmiany.");
+                        System.out.println("Podaj datę rozpoczęcia (RRRR-MM-DD) [domyślnie dzisiaj]:");
+                        String startDateInput = scanner.nextLine();
+                        if (!startDateInput.trim().isEmpty()) {
+                            try {
+                                startDate = LocalDate.parse(startDateInput.trim());
+                            } catch (Exception e) {
+                                System.out.println("Niepoprawny format daty. Używam dzisiejszej daty.");
+                            }
                         }
 
+                        System.out.println("Na ile nocy?");
+                        int numberOfNights = scanner.nextInt();
+                        scanner.nextLine(); // consume newline
+
+                        LocalDate endDate = startDate.plusDays(numberOfNights);
+
+                        if (selectedRoom.isAvailable(startDate, endDate)) {
+                            double totalCost = numberOfNights * selectedRoom.roomPrice();
+
+                            System.out.println("Przetwarzanie rezerwacji dla " + firstName + " " + lastName + "...");
+                            System.out.println("Całkowity koszt to: " + totalCost);
+
+                            boolean success = bookingService.makeReservationWithTransaction(
+                                guest, selectedRoom, startDate, endDate, totalCost,
+                                guestRepository, reservationRepository, roomRepository
+                            );
+
+                            if (success) {
+                                System.out.println("Rezerwacja zapisana pomyślnie w bazie danych!");
+                            } else {
+                                System.out.println("Błąd zapisu rezerwacji. Wycofano zmiany.");
+                            }
+                        } else {
+                            System.out.println("Błąd: Pokój jest zajęty w tym przedziale czasowym!");
+                        }
                     } else {
-                        System.out.println("Błąd: Pokój nie istnieje lub jest zajęty!");
+                        System.out.println("Błąd: Pokój nie istnieje!");
                     }
                     break;
 

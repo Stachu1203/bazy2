@@ -7,7 +7,7 @@ public class BookingService {
         if (numberOfNights <= 0) {
             return 0.0;
         }
-        if (room.isAvailable()) {
+        if (room.isAvailable(reservation.getStartDate(), reservation.getEndDate())) {
             double totalCost = numberOfNights * room.roomPrice();
             return totalCost;
         }
@@ -18,12 +18,17 @@ public class BookingService {
         try (java.sql.Connection conn = DatabaseConnector.getConnection()) {
             conn.setAutoCommit(false);
             try {
+                if (!roomRepo.isAvailable(conn, room.getId(), startDate, endDate)) {
+                    System.err.println("Pokój jest zajęty w tym przedziale czasowym!");
+                    conn.rollback();
+                    return false;
+                }
+
                 int guestId = guestRepo.saveGuest(conn, guest);
                 if (guestId != -1) {
                     guest.setId(guestId);
                     Reservation reservation = new Reservation(room, guest, startDate, endDate, totalCost);
                     resRepo.saveReservation(conn, reservation);
-                    roomRepo.updateRoomAvailability(conn, room.getNumber(), false);
                     conn.commit();
                     return true;
                 } else {

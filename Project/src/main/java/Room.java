@@ -1,3 +1,5 @@
+import java.time.LocalDate;
+
 public class Room {
     private int id;
     private int number;
@@ -39,6 +41,11 @@ public class Room {
 
     public boolean isAvailable() {
         return isAvailable;
+    }
+
+    public boolean isAvailable(LocalDate startDate, LocalDate endDate) {
+        RoomRepository repo = new RoomRepository();
+        return repo.isAvailable(this.id, startDate, endDate);
     }
 
     public void setAvailable(boolean available) {

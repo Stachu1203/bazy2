@@ -11,7 +11,32 @@ public class GuestRepository {
         }
     }
 
+    public int getGuestIdByEmail(Connection conn, String email) throws SQLException {
+        String sql = "SELECT id FROM guests WHERE email = ?";
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, email);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("id");
+                }
+            }
+        }
+        return -1;
+    }
+
     public int saveGuest(Connection conn, Guest guest) throws SQLException {
+        int existingId = getGuestIdByEmail(conn, guest.getEmail());
+        if (existingId != -1) {
+            String updateSql = "UPDATE guests SET first_name = ?, last_name = ? WHERE id = ?";
+            try (PreparedStatement pstmt = conn.prepareStatement(updateSql)) {
+                pstmt.setString(1, guest.getFirstName());
+                pstmt.setString(2, guest.getLastName());
+                pstmt.setInt(3, existingId);
+                pstmt.executeUpdate();
+            }
+            return existingId;
+        }
+
         String sql = "INSERT INTO guests (first_name, last_name, email) VALUES (?, ?, ?) RETURNING id";
 
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -19,9 +44,10 @@ public class GuestRepository {
             pstmt.setString(2, guest.getLastName());
             pstmt.setString(3, guest.getEmail());
 
-            ResultSet rs = pstmt.executeQuery();
-            if (rs.next()) {
-                return rs.getInt(1);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
             }
         }
         return -1;

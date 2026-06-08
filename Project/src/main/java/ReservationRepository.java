@@ -25,32 +25,20 @@ public class ReservationRepository {
     }
 
     public void cancelReservationTransaction(int reservationId) {
-        String findRoomSql = "SELECT room_id FROM reservations WHERE id = ?";
         String deleteResSql = "DELETE FROM reservations WHERE id = ?";
-        String updateRoomSql = "UPDATE rooms SET is_available = true WHERE id = ?";
 
         try (Connection conn = DatabaseConnector.getConnection()) {
             conn.setAutoCommit(false);
 
-            try (PreparedStatement findStmt = conn.prepareStatement(findRoomSql)) {
-                findStmt.setInt(1, reservationId);
-                ResultSet rs = findStmt.executeQuery();
-                if (rs.next()) {
-                    int roomId = rs.getInt("room_id");
+            try (PreparedStatement deleteStmt = conn.prepareStatement(deleteResSql)) {
+                deleteStmt.setInt(1, reservationId);
+                int rowsAffected = deleteStmt.executeUpdate();
 
-                    try (PreparedStatement deleteStmt = conn.prepareStatement(deleteResSql)) {
-                        deleteStmt.setInt(1, reservationId);
-                        deleteStmt.executeUpdate();
-                    }
-
-                    try (PreparedStatement updateStmt = conn.prepareStatement(updateRoomSql)) {
-                        updateStmt.setInt(1, roomId);
-                        updateStmt.executeUpdate();
-                    }
-
+                if (rowsAffected > 0) {
                     conn.commit();
                     System.out.println("Rezerwacja o ID " + reservationId + " została anulowana.");
                 } else {
+                    conn.rollback();
                     System.out.println("Nie znaleziono rezerwacji o ID " + reservationId);
                 }
             } catch (SQLException e) {

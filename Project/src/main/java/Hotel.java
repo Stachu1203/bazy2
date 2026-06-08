@@ -30,4 +30,8 @@ public class Hotel {
     public void updateRoomAvailability(int roomNumber, boolean isAvailable) {
         roomRepository.updateRoomAvailability(roomNumber, isAvailable);
     }
+
+    public void removeRoom(int roomNumber) {
+        roomRepository.deleteRoom(roomNumber);
+    }
 }

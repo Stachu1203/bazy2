@@ -67,4 +67,40 @@ public class RoomRepository {
             pstmt.executeUpdate();
         }
     }
+
+    public void deleteRoom(int roomNumber) {
+        String deleteReservationsSql = "DELETE FROM reservations WHERE room_id = (SELECT id FROM rooms WHERE room_number = ?)";
+        String deleteRoomSql = "DELETE FROM rooms WHERE room_number = ?";
+
+        try (Connection conn = DatabaseConnector.getConnection()) {
+            conn.setAutoCommit(false);
+            
+            try (PreparedStatement deleteResStmt = conn.prepareStatement(deleteReservationsSql);
+                 PreparedStatement deleteRoomStmt = conn.prepareStatement(deleteRoomSql)) {
+
+                deleteResStmt.setInt(1, roomNumber);
+                deleteResStmt.executeUpdate();
+
+                deleteRoomStmt.setInt(1, roomNumber);
+                int rowsAffected = deleteRoomStmt.executeUpdate();
+                
+                conn.commit();
+
+                if (rowsAffected > 0) {
+                    System.out.println("Pokój " + roomNumber + " (oraz ewentualne jego rezerwacje) został usunięty z bazy danych.");
+                } else {
+                    System.out.println("Nie znaleziono pokoju o numerze " + roomNumber + ".");
+                }
+
+            } catch (SQLException e) {
+                conn.rollback();
+                System.err.println("Błąd podczas usuwania pokoju: " + e.getMessage());
+            } finally {
+                conn.setAutoCommit(true);
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Błąd bazy danych: " + e.getMessage());
+        }
+    }
 }

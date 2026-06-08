@@ -1,4 +1,5 @@
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -102,5 +103,74 @@ public class RoomRepository {
         } catch (SQLException e) {
             System.err.println("Błąd bazy danych: " + e.getMessage());
         }
+    }
+
+    public boolean isAvailable(int roomId, LocalDate startDate, LocalDate endDate) {
+        try (Connection conn = DatabaseConnector.getConnection()) {
+            return isAvailable(conn, roomId, startDate, endDate);
+        } catch (SQLException e) {
+            System.err.println(e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean isAvailable(Connection conn, int roomId, LocalDate startDate, LocalDate endDate) throws SQLException {
+        String roomCheckSql = "SELECT is_available FROM rooms WHERE id = ?";
+        try (PreparedStatement pstmt = conn.prepareStatement(roomCheckSql)) {
+            pstmt.setInt(1, roomId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    if (!rs.getBoolean("is_available")) {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            }
+        }
+
+        String overlapSql = "SELECT COUNT(*) FROM reservations " +
+                             "WHERE room_id = ? " +
+                             "AND (start_date < ? AND end_date > ?)";
+        try (PreparedStatement pstmt = conn.prepareStatement(overlapSql)) {
+            pstmt.setInt(1, roomId);
+            pstmt.setDate(2, Date.valueOf(endDate));
+            pstmt.setDate(3, Date.valueOf(startDate));
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) == 0;
+                }
+            }
+        }
+        return false;
+    }
+
+    public List<Room> getAvailableRooms(LocalDate startDate, LocalDate endDate) {
+        List<Room> rooms = new ArrayList<>();
+        String sql = "SELECT r.* FROM rooms r WHERE r.is_available = true AND NOT EXISTS (" +
+                     "  SELECT 1 FROM reservations res " +
+                     "  WHERE res.room_id = r.id " +
+                     "    AND res.start_date < ? AND res.end_date > ?" +
+                     ")";
+        try (Connection conn = DatabaseConnector.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setDate(1, Date.valueOf(endDate));
+            pstmt.setDate(2, Date.valueOf(startDate));
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    int id = rs.getInt("id");
+                    int number = rs.getInt("room_number");
+                    String typeStr = rs.getString("room_type");
+                    double price = rs.getDouble("price_per_night");
+                    boolean available = rs.getBoolean("is_available");
+                    RoomType type = RoomType.valueOf(typeStr.toUpperCase());
+                    rooms.add(new Room(id, number, type, available));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println(e.getMessage());
+            throw new RuntimeException(e);
+        }
+        return rooms;
     }
 }

@@ -1,3 +1,4 @@
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -18,6 +19,10 @@ public class Hotel {
         return roomRepository.getAllRooms().stream()
                 .filter(Room::isAvailable)
                 .collect(Collectors.toList());
+    }
+
+    public List<Room> displayAvailableRooms(LocalDate startDate, LocalDate endDate) {
+        return roomRepository.getAvailableRooms(startDate, endDate);
     }
 
     public Room findRoom(int roomNumber) {

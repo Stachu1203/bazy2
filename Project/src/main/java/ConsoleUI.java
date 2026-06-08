@@ -30,7 +30,9 @@ public class ConsoleUI {
             System.out.println("2. Dokonaj rezerwacji");
             System.out.println("3. Anuluj rezerwację");
             System.out.println("4. Wygeneruj raport finansowy gości ");
-            System.out.println("5. Wyjdź");
+            System.out.println("5. Dodaj nowy pokój");
+            System.out.println("6. Usuń pokój");
+            System.out.println("7. Wyjdź");
 
             int choice = -1;
             try {
@@ -145,6 +147,33 @@ public class ConsoleUI {
                     break;
 
                 case 5:
+                    System.out.println("Podaj numer pokoju:");
+                    int newRoomNumber = scanner.nextInt();
+                    scanner.nextLine();
+
+                    System.out.println("Podaj typ pokoju (SINGLE, DOUBLE, TRIPLE, QUADRA, PENTA, SUITE):");
+                    String typeInput = scanner.nextLine().toUpperCase();
+                    RoomType newRoomType;
+                    try {
+                        newRoomType = RoomType.valueOf(typeInput);
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Nieprawidłowy typ pokoju.");
+                        break;
+                    }
+
+                    Room newRoom = new Room(newRoomNumber, newRoomType, true);
+                    myHotel.addRoom(newRoom);
+                    System.out.println("Pokój dodany pomyślnie do bazy danych!");
+                    break;
+
+                case 6:
+                    System.out.println("Podaj numer pokoju do usunięcia:");
+                    int roomToDelete = scanner.nextInt();
+                    scanner.nextLine();
+                    myHotel.removeRoom(roomToDelete);
+                    break;
+
+                case 7:
                     System.out.println("Zamykanie systemu. Do widzenia!");
                     running = false;
                     break;

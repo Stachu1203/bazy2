@@ -69,6 +69,42 @@ public class RoomRepository {
         }
     }
 
+    public void deleteRoom(int roomNumber) {
+        String deleteReservationsSql = "DELETE FROM reservations WHERE room_id = (SELECT id FROM rooms WHERE room_number = ?)";
+        String deleteRoomSql = "DELETE FROM rooms WHERE room_number = ?";
+
+        try (Connection conn = DatabaseConnector.getConnection()) {
+            conn.setAutoCommit(false);
+            
+            try (PreparedStatement deleteResStmt = conn.prepareStatement(deleteReservationsSql);
+                 PreparedStatement deleteRoomStmt = conn.prepareStatement(deleteRoomSql)) {
+
+                deleteResStmt.setInt(1, roomNumber);
+                deleteResStmt.executeUpdate();
+
+                deleteRoomStmt.setInt(1, roomNumber);
+                int rowsAffected = deleteRoomStmt.executeUpdate();
+                
+                conn.commit();
+
+                if (rowsAffected > 0) {
+                    System.out.println("Pokój " + roomNumber + " (oraz ewentualne jego rezerwacje) został usunięty z bazy danych.");
+                } else {
+                    System.out.println("Nie znaleziono pokoju o numerze " + roomNumber + ".");
+                }
+
+            } catch (SQLException e) {
+                conn.rollback();
+                System.err.println("Błąd podczas usuwania pokoju: " + e.getMessage());
+            } finally {
+                conn.setAutoCommit(true);
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Błąd bazy danych: " + e.getMessage());
+        }
+    }
+
     public boolean isAvailable(int roomId, LocalDate startDate, LocalDate endDate) {
         try (Connection conn = DatabaseConnector.getConnection()) {
             return isAvailable(conn, roomId, startDate, endDate);
@@ -79,7 +115,6 @@ public class RoomRepository {
     }
 
     public boolean isAvailable(Connection conn, int roomId, LocalDate startDate, LocalDate endDate) throws SQLException {
-        // Check if room itself is marked available in rooms table (e.g. not deactivated)
         String roomCheckSql = "SELECT is_available FROM rooms WHERE id = ?";
         try (PreparedStatement pstmt = conn.prepareStatement(roomCheckSql)) {
             pstmt.setInt(1, roomId);
@@ -94,7 +129,6 @@ public class RoomRepository {
             }
         }
 
-        // Check for overlapping reservations: (start_date < endDate AND end_date > startDate)
         String overlapSql = "SELECT COUNT(*) FROM reservations " +
                              "WHERE room_id = ? " +
                              "AND (start_date < ? AND end_date > ?)";
@@ -123,7 +157,7 @@ public class RoomRepository {
             pstmt.setDate(1, Date.valueOf(endDate));
             pstmt.setDate(2, Date.valueOf(startDate));
             try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
+                if (rs.next()) {
                     int id = rs.getInt("id");
                     int number = rs.getInt("room_number");
                     String typeStr = rs.getString("room_type");
